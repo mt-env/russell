@@ -22,12 +22,7 @@ pub(crate) fn parse_type<'a>(parser: &mut Parser<'a>) -> ParseResult<'a, Type<'a
         Token::TypeId(id) => {
             if parser.peek().kind() == TokenKind::LParen {
                 parser.advance();
-                let mut type_args = Vec::new();
-                type_args.push(parse_type(parser)?);
-                while parser.peek().kind() == TokenKind::Comma {
-                    parser.advance();
-                    type_args.push(parse_type(parser)?);
-                }
+                let type_args = parser.nonempty_comma_list(parse_type)?;
                 parser.expect(TokenKind::RParen)?;
                 Type::TypeApp(id, type_args)
             } else {
@@ -67,15 +62,7 @@ pub(super) fn parse_binding_list<'a>(
 ) -> ParseResult<'a, Vec<ParsedBinding<'a>>> {
     parser.expect(TokenKind::LParen)?;
 
-    let mut bindings = Vec::new();
-
-    if parser.peek().kind() != TokenKind::RParen {
-        bindings.push(parse_binding(parser)?);
-        while parser.peek().kind() == TokenKind::Comma {
-            parser.advance();
-            bindings.push(parse_binding(parser)?);
-        }
-    }
+    let bindings = parser.comma_list(TokenKind::RParen, parse_binding)?;
 
     parser.expect(TokenKind::RParen)?;
     Ok(bindings)

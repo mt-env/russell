@@ -26,28 +26,19 @@ fn parse_typedef<'a>(parser: &mut Parser<'a>) -> ParseResult<'a, ParsedDefn<'a>>
     let name = parser.expect_typeid()?;
 
     // parse type parameters
-    let mut ty_vars = Vec::new();
-    if parser.peek().kind() == TokenKind::LParen {
+    let ty_vars = if parser.peek().kind() == TokenKind::LParen {
         parser.advance();
-        ty_vars.push(parser.expect_typeparam()?);
-        while parser.peek().kind() == TokenKind::Comma {
-            parser.advance();
-            ty_vars.push(parser.expect_typeparam()?);
-        }
+        let vars = parser.nonempty_comma_list(Parser::expect_typeparam)?;
         parser.expect(TokenKind::RParen)?;
-    }
+        vars
+    } else {
+        Vec::new()
+    };
 
     parser.expect(TokenKind::LBrace)?;
 
     // parse all product types in the ADT
-    let mut signatures = Vec::new();
-    if parser.peek().kind() != TokenKind::RBrace {
-        signatures.push(parse_fn_sig(parser)?);
-        while parser.peek().kind() == TokenKind::Comma {
-            parser.advance();
-            signatures.push(parse_fn_sig(parser)?);
-        }
-    }
+    let signatures = parser.comma_list(TokenKind::RBrace, parse_fn_sig)?;
 
     parser.expect(TokenKind::RBrace)?;
 

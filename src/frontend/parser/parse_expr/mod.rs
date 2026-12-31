@@ -187,19 +187,9 @@ fn parse_match_expr<'a>(parser: &mut Parser<'a>) -> ParseResult<'a, ParsedExpr<'
     while parser.peek().kind() != TokenKind::RBrace {
         let curr_loc = parser.peek().offset;
         let id = parser.expect_id()?;
-        let bindings = {
-            parser.expect(TokenKind::LParen)?;
-            let mut ids = Vec::new();
-            if parser.peek().kind() != TokenKind::RParen {
-                ids.push(parser.expect_id()?);
-                while parser.peek().kind() == TokenKind::Comma {
-                    parser.advance();
-                    ids.push(parser.expect_id()?);
-                }
-            }
-            parser.expect(TokenKind::RParen)?;
-            ids
-        };
+        parser.expect(TokenKind::LParen)?;
+        let bindings = parser.comma_list(TokenKind::RParen, Parser::expect_id)?;
+        parser.expect(TokenKind::RParen)?;
         parser.expect(TokenKind::Arrow)?;
         let body = parse_expr(parser)?;
 
@@ -226,15 +216,7 @@ fn parse_call_expr<'a>(
 ) -> ParseResult<'a, ParsedExpr<'a>> {
     parser.expect(TokenKind::LParen)?;
 
-    let mut args = Vec::new();
-
-    if parser.peek().kind() != TokenKind::RParen {
-        args.push(parse_expr(parser)?);
-        while parser.peek().kind() == TokenKind::Comma {
-            parser.advance();
-            args.push(parse_expr(parser)?);
-        }
-    }
+    let args = parser.comma_list(TokenKind::RParen, parse_expr)?;
 
     parser.expect(TokenKind::RParen)?;
     Ok(ParsedExpr::new(
