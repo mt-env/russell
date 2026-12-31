@@ -337,3 +337,21 @@ fn take_if_extracts_value() {
         other => panic!("expected Some(Id), got {:?}", other),
     }
 }
+
+#[test]
+fn empty_list_is_allowed_for_calls_but_not_type_arguments() {
+    let mut call = parser_from("f()");
+    assert!(super::parse_expr::parse_expr(&mut call).is_ok());
+    assert_eq!(call.peek().kind(), TokenKind::EoF);
+
+    let mut ty = parser_from("Option()");
+    assert!(super::parse_type::parse_type(&mut ty).is_err());
+    assert_eq!(ty.peek().kind(), TokenKind::RParen);
+}
+
+#[test]
+fn trailing_comma_requires_another_binding() {
+    let mut p = parser_from("(x : Int,)");
+    assert!(super::parse_type::parse_binding_list(&mut p).is_err());
+    assert_eq!(p.peek().kind(), TokenKind::RParen);
+}

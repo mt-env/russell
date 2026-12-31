@@ -94,6 +94,31 @@ impl<'a> Parser<'a> {
         }
     }
 
+    // The caller owns the delimiters. Only an immediately closing delimiter
+    // permits an empty list; after a comma another item is always required.
+    fn comma_list<T>(
+        &mut self,
+        end: TokenKind,
+        parse_item: impl FnMut(&mut Self) -> ParseResult<'a, T>,
+    ) -> ParseResult<'a, Vec<T>> {
+        if self.peek().kind() == end {
+            Ok(Vec::new())
+        } else {
+            self.nonempty_comma_list(parse_item)
+        }
+    }
+
+    fn nonempty_comma_list<T>(
+        &mut self,
+        mut parse_item: impl FnMut(&mut Self) -> ParseResult<'a, T>,
+    ) -> ParseResult<'a, Vec<T>> {
+        let mut items = vec![parse_item(self)?];
+        while self.take_if(TokenKind::Comma).is_some() {
+            items.push(parse_item(self)?);
+        }
+        Ok(items)
+    }
+
     fn take_if(&mut self, kind: TokenKind) -> Option<Token<'a>> {
         self.tokens.next_if(|t| t.kind() == kind).map(|t| t.node)
     }
